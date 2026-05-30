@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/ai-coding-tools-comparison/tools.schema.json",
+  "title": "AI Coding Tools Comparison Data",
+  "description": "調査パイプライン(Strands)が出力し、フロントエンド(Next.js)が読み込む構造化データの契約。data/tools.json / data/criteria.json / data/recommendations.json を1ファイルに束ねた論理スキーマ。",
+  "type": "object",
+  "required": ["tools", "criteria", "legend", "ratings", "recommendations"],
+  "additionalProperties": false,
+  "properties": {
+    "tools": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/tool" }
+    },
+    "criteria": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/criterion" }
+    },
+    "legend": {
+      "type": "object",
+      "description": "評価記号 -> 意味",
+      "propertyNames": { "enum": ["◎", "○", "△", "×", "?"] },
+      "additionalProperties": { "type": "string" }
+    },
+    "ratings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/rating" }
+    },
+    "recommendations": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/recommendation" }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["retrievedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string", "format": "uri" },
+        "title": { "type": "string" },
+        "retrievedAt": { "type": "string", "format": "date" }
+      },
+      "anyOf": [
+        { "required": ["url"] },
+        { "required": ["title"] }
+      ]
+    },
+    "tool": {
+      "type": "object",
+      "required": ["slug", "name", "vendor", "summary", "features", "pricing", "platforms", "pros", "cons", "sources", "lastUpdated"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string" },
+        "vendor": { "type": "string" },
+        "summary": { "type": "string" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "pricing": { "type": "string" },
+        "platforms": { "type": "array", "items": { "type": "string" } },
+        "pros": { "type": "array", "items": { "type": "string" } },
+        "cons": { "type": "array", "items": { "type": "string" } },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+        "lastUpdated": { "type": "string", "format": "date" }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "required": ["id", "name", "description", "order"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "order": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "rating": {
+      "type": "object",
+      "required": ["toolSlug", "criterionId", "symbol", "sources", "lastUpdated"],
+      "additionalProperties": false,
+      "properties": {
+        "toolSlug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "criterionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "symbol": { "type": "string", "enum": ["◎", "○", "△", "×", "?"] },
+        "comment": { "type": "string" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+        "lastUpdated": { "type": "string", "format": "date" }
+      },
+      "allOf": [
+        {
+          "description": "symbol が ? 以外なら出典を1件以上要求する",
+          "if": {
+            "properties": { "symbol": { "not": { "const": "?" } } }
+          },
+          "then": {
+            "properties": { "sources": { "minItems": 1 } }
+          }
+        }
+      ]
+    },
+    "recommendation": {
+      "type": "object",
+      "required": ["scenario", "recommendedToolSlugs", "reason", "order"],
+      "additionalProperties": false,
+      "properties": {
+        "scenario": { "type": "string" },
+        "recommendedToolSlugs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "reason": { "type": "string" },
+        "order": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
